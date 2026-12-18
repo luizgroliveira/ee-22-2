@@ -1,0 +1,9 @@
+---
+ansible-navigator:
+  execution-environment:
+    enabled: true
+    container-engine: podman
+    image: localhost/ee-ubi10-py314:2.22.1
+    pull:
+      policy: never
+  mode: stdout

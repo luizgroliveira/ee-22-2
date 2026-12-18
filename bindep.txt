@@ -1,0 +1,5 @@
+# Dependencias de sistema (RPM) instaladas via dnf
+git [platform:rpm]
+openssh-clients [platform:rpm]
+# sshpass nao existe nos repos UBI nem no EPEL 10 (foi incorporado ao RHEL 10).
+# Ele e compilado na etapa builder - ver additional_build_steps no execution-environment.yml

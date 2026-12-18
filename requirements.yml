@@ -1,0 +1,5 @@
+---
+# Collections Ansible a instalar no EE
+collections: []
+#  - name: ansible.posix
+#  - name: community.general

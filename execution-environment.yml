@@ -1,0 +1,52 @@
+---
+# Execution Environment: UBI 10 + Python 3.14 (RPM) + ansible-core 2.22.1
+# Build: ansible-navigator builder build --ee false --tag ee-ubi10-py314:2.22.1 -v 3
+version: 3
+
+build_arg_defaults:
+  ANSIBLE_GALAXY_CLI_COLLECTION_OPTS: "--pre"
+
+images:
+  base_image:
+    name: registry.access.redhat.com/ubi10/ubi:latest
+
+dependencies:
+  # Python 3.14 do AppStream do UBI 10 (o python3 padrao do sistema e 3.12)
+  python_interpreter:
+    package_system: python3.14
+    python_path: /usr/bin/python3.14
+  ansible_core:
+    package_pip: ansible-core==2.22.1
+  ansible_runner:
+    package_pip: ansible-runner
+  galaxy: requirements.yml
+  python: requirements.txt
+  system: bindep.txt
+
+options:
+  package_manager_path: /usr/bin/dnf
+  tags:
+    - ee-ubi10-py314:2.22.1
+
+additional_build_steps:
+  # sshpass (SSH com senha): ausente nos repos UBI e retirado do EPEL 10 (agora so no RHEL 10).
+  # E compilado a partir do codigo-fonte oficial na etapa builder; a imagem final recebe
+  # apenas o binario, sem gcc/make.
+  prepend_builder:
+    - ARG SSHPASS_VERSION=1.09
+    - ARG SSHPASS_SHA512=9b4ba83ca4d34364e7c43e29f98493dc3d595d24dc68c2fe3c244600d92a0f8bc0a6a7f8f43d64c0b4d714eb196516f297d904fa66035a76dae89a3726c0f2ff
+    - >-
+      RUN dnf install -y --setopt=install_weak_deps=False gcc make tar gzip
+      && cd /tmp
+      && curl -fsSL -o sshpass.tar.gz "https://downloads.sourceforge.net/sshpass/sshpass-${SSHPASS_VERSION}.tar.gz"
+      && echo "${SSHPASS_SHA512}  sshpass.tar.gz" | sha512sum -c -
+      && tar -xzf sshpass.tar.gz
+      && cd "sshpass-${SSHPASS_VERSION}"
+      && ./configure --prefix=/usr/local
+      && make
+      && install -m 0755 sshpass /usr/local/bin/sshpass
+      && cd / && rm -rf /tmp/sshpass*
+      && dnf clean all
+  append_final:
+    - COPY --from=builder /usr/local/bin/sshpass /usr/local/bin/sshpass
+    - RUN python3.14 --version && ansible --version && git --version && sshpass -V | head -1

@@ -1,0 +1,29 @@
+---
+- name: Configurar servidor com proteção de segredo
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    db_password: "{{ 'SenhaSuperSecreta123' | ansible.builtin.register_secret }}"
+
+  tasks:
+
+    - name: Simular configuração do banco
+      ansible.builtin.debug:
+        msg: "Configurando banco de dados"
+
+    - name: Gerar relatório
+      ansible.builtin.set_fact:
+        execution_report: >-
+          Banco configurado.
+          Usuario: admin.
+          Senha utilizada: {{ db_password }}.
+          Status: SUCCESS.
+
+    - name: Gerar relatório sanitizado
+      ansible.builtin.set_fact:
+        safe_report: "{{ execution_report | ansible.builtin.mask_secrets }}"
+
+    - name: Exibir relatório seguro
+      ansible.builtin.debug:
+        var: safe_report
